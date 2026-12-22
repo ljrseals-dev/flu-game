@@ -104,7 +104,7 @@ The `p1/cidermem-store-journal` branch adds a first C11 transaction/persistence 
 - SHA-256 is carried in the serialized fact but is not computed or verified yet.
 - Consolidation and journaled `parent_ref` updates are not implemented yet.
 - Fixed 256-fact capacity is not yet derived from the byte-layout planner.
-- Only one writer per journal file is supported; the advisory lock is process-level and requires cooperating processes.
+- Only one writer per journal file is supported; an exclusive BSD/Linux `flock` advisory lock is held for the lifetime of the open handle.
 - This is a POSIX file-backed journal implementation, not an mmap arena or a claim of cross-platform durability.
 
 ### Execution evidence
