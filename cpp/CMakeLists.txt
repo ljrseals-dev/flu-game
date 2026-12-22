@@ -1,5 +1,5 @@
 add_library(cidermem STATIC journal.c store.c capi.c)
-target_include_directories(cidermem PUBLIC \${PROJECT_SOURCE_DIR}/include PRIVATE \${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(cidermem PUBLIC ${PROJECT_SOURCE_DIR}/include PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(cidermem PUBLIC c_std_11)
 target_compile_definitions(cidermem PRIVATE _POSIX_C_SOURCE=200809L)
 target_compile_options(cidermem PRIVATE -Wall -Wextra -Wpedantic -Werror)
