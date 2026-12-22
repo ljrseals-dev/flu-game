@@ -6,6 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/file.h>
 
 static int bounded_string(const char *s, size_t cap) {
     size_t n;
@@ -58,10 +59,7 @@ cider_status_t cider_store_open(cider_store_t *s, const char *path) {
     memset(s,0,sizeof(*s)); s->journal_fd=-1;
     int fd=open(path,O_RDWR|O_CREAT|O_APPEND,0600);
     if (fd<0) return CIDER_EIO;
-    struct flock lock;
-    memset(&lock,0,sizeof(lock));
-    lock.l_type=F_WRLCK; lock.l_whence=SEEK_SET;
-    if (fcntl(fd,F_SETLK,&lock)<0) { close(fd); return CIDER_ESTATE; }
+    if (flock(fd,LOCK_EX|LOCK_NB)<0) { close(fd); return CIDER_ESTATE; }
     s->journal_fd=fd;
     if (!existed && sync_parent_directory(path)<0) {
         close(fd); s->journal_fd=-1; return CIDER_EIO;
