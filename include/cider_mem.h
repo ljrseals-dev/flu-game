@@ -25,6 +25,28 @@ typedef struct cider_fact {
  uint32_t content_len; uint8_t content[CIDER_MEM_CONTENT_MAX];
  uint8_t digest_sha256[32];
 } cider_fact_t;
+
+#if defined(__cplusplus)
+static_assert(offsetof(cider_fact_t, fact_id)==8, "CiderMem ABI fact_id offset");
+static_assert(offsetof(cider_fact_t, timestamp_ns)==24, "CiderMem ABI timestamp offset");
+static_assert(offsetof(cider_fact_t, session_id)==32, "CiderMem ABI session offset");
+static_assert(offsetof(cider_fact_t, channel)==96, "CiderMem ABI channel offset");
+static_assert(offsetof(cider_fact_t, parent_ref)==128, "CiderMem ABI parent offset");
+static_assert(offsetof(cider_fact_t, content_len)==192, "CiderMem ABI content length offset");
+static_assert(offsetof(cider_fact_t, content)==196, "CiderMem ABI content offset");
+static_assert(offsetof(cider_fact_t, digest_sha256)==1220, "CiderMem ABI digest offset");
+static_assert(sizeof(cider_fact_t)==1256, "CiderMem ABI fact size");
+#else
+_Static_assert(offsetof(cider_fact_t, fact_id)==8, "CiderMem ABI fact_id offset");
+_Static_assert(offsetof(cider_fact_t, timestamp_ns)==24, "CiderMem ABI timestamp offset");
+_Static_assert(offsetof(cider_fact_t, session_id)==32, "CiderMem ABI session offset");
+_Static_assert(offsetof(cider_fact_t, channel)==96, "CiderMem ABI channel offset");
+_Static_assert(offsetof(cider_fact_t, parent_ref)==128, "CiderMem ABI parent offset");
+_Static_assert(offsetof(cider_fact_t, content_len)==192, "CiderMem ABI content length offset");
+_Static_assert(offsetof(cider_fact_t, content)==196, "CiderMem ABI content offset");
+_Static_assert(offsetof(cider_fact_t, digest_sha256)==1220, "CiderMem ABI digest offset");
+_Static_assert(sizeof(cider_fact_t)==1256, "CiderMem ABI fact size");
+#endif
 /* Open performs journal recovery before returning a usable handle. */
 cider_status_t cider_open(const char *journal_path, cider_mem_t **out);
 void cider_close(cider_mem_t *mem);
