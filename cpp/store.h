@@ -8,6 +8,7 @@
 #define CIDER_OWNER_MAX 64u
 typedef struct cider_store {
  int journal_fd; int poisoned; int tx_active;
+ size_t tx_ops;
  uint64_t next_txid; uint64_t active_txid; char owner[CIDER_OWNER_MAX];
  size_t count; cider_fact_t facts[CIDER_STORE_MAX_FACTS];
  size_t snapshot_count; cider_fact_t snapshot[CIDER_STORE_MAX_FACTS];
