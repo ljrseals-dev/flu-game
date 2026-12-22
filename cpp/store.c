@@ -160,7 +160,8 @@ cider_status_t cider_store_rollback(cider_store_t *s, const char *owner) {
     return CIDER_OK;
 }
 cider_status_t cider_store_read(cider_store_t *s, uint64_t fact_id,cider_fact_t *out) {
-    if (!s || !out || s->poisoned) return CIDER_EINVAL;
+    if (!s || !out) return CIDER_EINVAL;
+    if (s->poisoned) return CIDER_ESTATE;
     int at=find_fact(s,fact_id);
     if (at<0) return CIDER_ENOTFOUND;
     *out=s->facts[(size_t)at]; return CIDER_OK;
