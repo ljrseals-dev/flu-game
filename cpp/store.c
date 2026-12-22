@@ -37,9 +37,9 @@ static int sync_parent_directory(const char *path) {
     if (!slash) {
         memcpy(directory,".",2);
     } else if (slash==directory) {
-        slash[1]='\\0';
+        slash[1]='\0';
     } else {
-        *slash='\\0';
+        *slash='\0';
     }
     int dfd=open(directory,O_RDONLY);
     if (dfd<0) return -1;
