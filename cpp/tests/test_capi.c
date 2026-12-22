@@ -64,17 +64,28 @@ int main(void) {
     assert(cider_read(m,3,&out)==CIDER_ENOTFOUND);
     must(cider_invariants(m));
 
+    /* A committed replacement must be replayed as the newest fact version. */
+    make_fact(&drop,1,"committed-replacement");
+    must(cider_begin(m,"test"));
+    must(cider_write(m,"test",&drop));
+    must(cider_commit(m,"test"));
+    cider_close(m); m=NULL;
+    must(cider_open(path,&m));
+    must(cider_read(m,1,&out));
+    assert(out.content_len==strlen("committed-replacement"));
+    assert(memcmp(out.content,"committed-replacement",out.content_len)==0);
+
     /* Replacement and eviction both restore the prior committed snapshot. */
     make_fact(&drop,1,"replacement-must-rollback");
     must(cider_begin(m,"test"));
     must(cider_write(m,"test",&drop));
     must(cider_read(m,1,&out));
-    assert(out.content_len==strlen("committed")); /* old committed version remains visible */
+    assert(out.content_len==strlen("committed-replacement")); /* old committed version remains visible */
     assert(cider_commit(m,"wrong-owner")==CIDER_EOWNER);
     must(cider_rollback(m,"test"));
     must(cider_read(m,1,&out));
-    assert(out.content_len==strlen("committed"));
-    assert(memcmp(out.content,"committed",out.content_len)==0);
+    assert(out.content_len==strlen("committed-replacement"));
+    assert(memcmp(out.content,"committed-replacement",out.content_len)==0);
     must(cider_begin(m,"test"));
     must(cider_evict(m,"test",1));
     must(cider_read(m,1,&out)); /* evicted version remains visible until commit */
