@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "capacity_bytes": 131072,
+  "zone_ratios": {"U": 20, "T": 25, "A": 15, "R": 25, "M": 15},
+  "presets": [
+    {"name": "small", "capacity_kib": 32},
+    {"name": "default", "capacity_kib": 128},
+    {"name": "large", "capacity_kib": 512},
+    {"name": "xlarge", "capacity_kib": 1024}
+  ]
+}
