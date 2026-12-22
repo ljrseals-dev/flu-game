@@ -2,6 +2,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -60,7 +62,41 @@ int main(void) {
     assert(cider_read(m,2,&out)==CIDER_ENOTFOUND);
     assert(cider_read(m,3,&out)==CIDER_ENOTFOUND);
     must(cider_invariants(m));
-    cider_close(m);
+
+    /* Replacement and eviction both restore the prior committed snapshot. */
+    make_fact(&drop,1,"replacement-must-rollback");
+    must(cider_begin(m,"test"));
+    must(cider_write(m,"test",&drop));
+    assert(cider_commit(m,"wrong-owner")==CIDER_EOWNER);
+    must(cider_rollback(m,"test"));
+    must(cider_read(m,1,&out));
+    assert(out.content_len==strlen("committed"));
+    assert(memcmp(out.content,"committed",out.content_len)==0);
+    must(cider_begin(m,"test"));
+    must(cider_evict(m,"test",1));
+    must(cider_rollback(m,"test"));
+    must(cider_read(m,1,&out));
+
+    cider_close(m); m=NULL;
+    struct stat before,after;
+    assert(stat(path,&before)==0);
+    fd=open(path,O_WRONLY|O_APPEND); assert(fd>=0);
+    assert(write(fd,"torn!",5)==5); close(fd);
+    must(cider_open(path,&m));
+    must(cider_read(m,1,&out));
+    cider_close(m); m=NULL;
+    assert(stat(path,&after)==0);
+    assert(after.st_size==before.st_size); /* partial tail was truncated */
+
+    /* A checksum failure in a committed record is rejected, not replayed. */
+    fd=open(path,O_RDWR); assert(fd>=0);
+    unsigned char byte=0;
+    assert(pread(fd,&byte,1,57)==1);
+    byte^=0x01;
+    assert(pwrite(fd,&byte,1,57)==1);
+    close(fd);
+    assert(cider_open(path,&m)==CIDER_ECORRUPT);
+    assert(m==NULL);
     unlink(path);
     puts("cider C API transaction/recovery tests: PASS");
     return 0;
