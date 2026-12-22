@@ -85,7 +85,7 @@ cider_status_t cider_store_begin(cider_store_t *s, const char *owner) {
     uint64_t txid=s->next_txid;
     cider_status_t rc=cider_journal_append(s,CIDER_J_BEGIN,txid,NULL,0,1);
     if (rc!=CIDER_OK) return rc;
-    s->active_txid=txid; s->next_txid=txid+1;
+    s->active_txid=txid; s->next_txid=txid+1; s->tx_ops=0;
     s->snapshot_count=s->count;
     memcpy(s->snapshot,s->facts,s->count*sizeof(s->facts[0]));
     memcpy(s->owner,owner,strlen(owner)+1);
@@ -97,6 +97,7 @@ cider_status_t cider_store_write(cider_store_t *s, const char *owner,
     cider_status_t rc=check_owner(s,owner);
     if (rc!=CIDER_OK) return rc;
     if (!fact_valid(fact)) return CIDER_EINVAL;
+    if (s->tx_ops>=CIDER_STORE_MAX_TX_OPS) return CIDER_ECAPACITY;
     int at=find_fact(s,fact->fact_id);
     if (at<0 && s->count>=CIDER_STORE_MAX_FACTS) return CIDER_ECAPACITY;
     uint8_t wire[1244];
@@ -120,12 +121,14 @@ cider_status_t cider_store_write(cider_store_t *s, const char *owner,
     if (rc!=CIDER_OK) return rc;
     if (at<0) s->facts[s->count++]=*fact;
     else s->facts[(size_t)at]=*fact;
+    s->tx_ops++;
     return CIDER_OK;
 }
 cider_status_t cider_store_evict(cider_store_t *s, const char *owner,
                                  uint64_t fact_id) {
     cider_status_t rc=check_owner(s,owner);
     if (rc!=CIDER_OK) return rc;
+    if (s->tx_ops>=CIDER_STORE_MAX_TX_OPS) return CIDER_ECAPACITY;
     int at=find_fact(s,fact_id);
     if (at<0) return CIDER_ENOTFOUND;
     uint8_t payload[8];
@@ -135,6 +138,7 @@ cider_status_t cider_store_evict(cider_store_t *s, const char *owner,
     memmove(&s->facts[(size_t)at],&s->facts[(size_t)at+1],
             (s->count-(size_t)at-1)*sizeof(s->facts[0]));
     s->count--; memset(&s->facts[s->count],0,sizeof(s->facts[0]));
+    s->tx_ops++;
     return CIDER_OK;
 }
 cider_status_t cider_store_commit(cider_store_t *s, const char *owner) {
@@ -144,7 +148,7 @@ cider_status_t cider_store_commit(cider_store_t *s, const char *owner) {
     if (rc!=CIDER_OK) return rc;
     rc=cider_journal_append(s,CIDER_J_COMMIT,s->active_txid,NULL,0,1);
     if (rc!=CIDER_OK) return rc; /* Commit outcome may be indeterminate; never auto-rollback. */
-    s->tx_active=0; s->active_txid=0; s->snapshot_count=0;
+    s->tx_active=0; s->active_txid=0; s->snapshot_count=0; s->tx_ops=0;
     memset(s->owner,0,sizeof(s->owner));
     return CIDER_OK;
 }
