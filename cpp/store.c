@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
 static int bounded_string(const char *s, size_t cap) {
     return s && memchr(s,'\0',cap)!=NULL && s[0]!='\0';
@@ -27,12 +28,41 @@ static cider_status_t check_owner(cider_store_t *s, const char *owner) {
     if (!bounded_string(owner,CIDER_OWNER_MAX)) return CIDER_EINVAL;
     return strcmp(s->owner,owner)==0 ? CIDER_OK : CIDER_EOWNER;
 }
+static int sync_parent_directory(const char *path) {
+    char directory[4096];
+    size_t n=strlen(path);
+    if (n==0 || n>=sizeof(directory)) return -1;
+    memcpy(directory,path,n+1);
+    char *slash=strrchr(directory,'/');
+    if (!slash) {
+        memcpy(directory,".",2);
+    } else if (slash==directory) {
+        slash[1]='\\0';
+    } else {
+        *slash='\\0';
+    }
+    int dfd=open(directory,O_RDONLY);
+    if (dfd<0) return -1;
+    int rc=fsync(dfd);
+    close(dfd);
+    return rc;
+}
 cider_status_t cider_store_open(cider_store_t *s, const char *path) {
     if (!s || !path || !path[0]) return CIDER_EINVAL;
+    struct stat before;
+    int existed=(stat(path,&before)==0);
+    if (!existed && errno!=ENOENT) return CIDER_EIO;
     memset(s,0,sizeof(*s)); s->journal_fd=-1;
     int fd=open(path,O_RDWR|O_CREAT|O_APPEND,0600);
     if (fd<0) return CIDER_EIO;
+    struct flock lock;
+    memset(&lock,0,sizeof(lock));
+    lock.l_type=F_WRLCK; lock.l_whence=SEEK_SET;
+    if (fcntl(fd,F_SETLK,&lock)<0) { close(fd); return CIDER_ESTATE; }
     s->journal_fd=fd;
+    if (!existed && sync_parent_directory(path)<0) {
+        close(fd); s->journal_fd=-1; return CIDER_EIO;
+    }
     cider_status_t rc=cider_journal_recover(s);
     if (rc!=CIDER_OK) { close(fd); s->journal_fd=-1; return rc; }
     rc=cider_store_invariants(s);
