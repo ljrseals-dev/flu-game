@@ -101,7 +101,7 @@ cider_status_t cider_store_write(cider_store_t *s, const char *owner,
     int at=find_fact(s,fact->fact_id);
     if (at<0 && s->count>=CIDER_STORE_MAX_FACTS) return CIDER_ECAPACITY;
     uint8_t wire[1244];
-    /* The journal encoder owns the stable wire representation. */
+    /* Encode the version-1 journal fact payload explicitly; never dump a C struct. */
     size_t o=0;
     #define PUT64(v) do { uint64_t x_=(v); for(unsigned j_=0;j_<8;j_++) wire[o++]=(uint8_t)(x_>>(8u*j_)); } while(0)
     #define PUT32(v) do { uint32_t x_=(v); for(unsigned j_=0;j_<4;j_++) wire[o++]=(uint8_t)(x_>>(8u*j_)); } while(0)
@@ -169,13 +169,18 @@ cider_status_t cider_store_rollback(cider_store_t *s, const char *owner) {
 cider_status_t cider_store_read(cider_store_t *s, uint64_t fact_id,cider_fact_t *out) {
     if (!s || !out) return CIDER_EINVAL;
     if (s->poisoned) return CIDER_ESTATE;
-    int at=find_fact(s,fact_id);
-    if (at<0) return CIDER_ENOTFOUND;
-    *out=s->facts[(size_t)at]; return CIDER_OK;
+    const cider_fact_t *visible=s->tx_active?s->snapshot:s->facts;
+    size_t visible_count=s->tx_active?s->snapshot_count:s->count;
+    for (size_t i=0;i<visible_count;i++) {
+        if (visible[i].fact_id==fact_id) { *out=visible[i]; return CIDER_OK; }
+    }
+    return CIDER_ENOTFOUND;
 }
 cider_status_t cider_store_used_bytes(cider_store_t *s,uint64_t *out) {
-    if (!s || !out || s->poisoned) return CIDER_EINVAL;
-    *out=(uint64_t)s->count*(uint64_t)sizeof(cider_fact_t);
+    if (!s || !out) return CIDER_EINVAL;
+    if (s->poisoned) return CIDER_ESTATE;
+    size_t visible_count=s->tx_active?s->snapshot_count:s->count;
+    *out=(uint64_t)visible_count*(uint64_t)sizeof(cider_fact_t);
     return CIDER_OK;
 }
 cider_status_t cider_store_invariants(cider_store_t *s) {
