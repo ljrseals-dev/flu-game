@@ -162,7 +162,7 @@ cider_status_t cider_store_rollback(cider_store_t *s, const char *owner) {
     s->count=s->snapshot_count;
     rc=cider_journal_append(s,CIDER_J_ROLLBACK,s->active_txid,NULL,0,1);
     if (rc!=CIDER_OK) return rc;
-    s->tx_active=0; s->active_txid=0; s->snapshot_count=0;
+    s->tx_active=0; s->active_txid=0; s->snapshot_count=0; s->tx_ops=0;
     memset(s->owner,0,sizeof(s->owner));
     return CIDER_OK;
 }
