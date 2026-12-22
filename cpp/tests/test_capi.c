@@ -39,6 +39,7 @@ int main(void) {
     make_fact(&drop,2,"rolled-back");
     must(cider_begin(m,"test"));
     must(cider_write(m,"test",&drop));
+    assert(cider_read(m,2,&out)==CIDER_ENOTFOUND); /* no dirty reads */
     must(cider_rollback(m,"test"));
     assert(cider_read(m,2,&out)==CIDER_ENOTFOUND);
     cider_close(m); m=NULL;
@@ -67,6 +68,8 @@ int main(void) {
     make_fact(&drop,1,"replacement-must-rollback");
     must(cider_begin(m,"test"));
     must(cider_write(m,"test",&drop));
+    must(cider_read(m,1,&out));
+    assert(out.content_len==strlen("committed")); /* old committed version remains visible */
     assert(cider_commit(m,"wrong-owner")==CIDER_EOWNER);
     must(cider_rollback(m,"test"));
     must(cider_read(m,1,&out));
@@ -74,6 +77,7 @@ int main(void) {
     assert(memcmp(out.content,"committed",out.content_len)==0);
     must(cider_begin(m,"test"));
     must(cider_evict(m,"test",1));
+    must(cider_read(m,1,&out)); /* evicted version remains visible until commit */
     must(cider_rollback(m,"test"));
     must(cider_read(m,1,&out));
 
