@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ljrseals-dev.github.io/flu-game/cidermem.schema.json",
+  "title": "CiderMem configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "capacity_bytes", "zone_ratios", "presets"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "capacity_bytes": {"type": "integer", "minimum": 1},
+    "zone_ratios": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["U", "T", "A", "R", "M"],
+      "properties": {
+        "U": {"const": 20}, "T": {"const": 25}, "A": {"const": 15},
+        "R": {"const": 25}, "M": {"const": 15}
+      }
+    },
+    "presets": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "capacity_kib"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "capacity_kib": {"enum": [32, 128, 512, 1024]}
+        }
+      }
+    }
+  }
+}
