@@ -1,0 +1,22 @@
+name: CiderMem C11 gate
+on:
+  push:
+    branches: [main, "p1/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  c11-and-layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up CMake
+        uses: lukka/get-cmake@latest
+      - name: Run repository gate
+        run: sh scripts/gate.sh
