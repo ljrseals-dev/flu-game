@@ -82,7 +82,7 @@ The adapter must not:
 
 - Launch browsers, spawn agents, or call model-provider APIs.
 - Add mandatory network access to CiderMem.
-- modify the CiderMem trust hierarchy or assign trust-zone ownership by guesswork.
+- Modify the CiderMem trust hierarchy or assign trust-zone ownership by guesswork.
 - silently promote synthetic findings into authoritative facts.
 - execute actions based on generated findings.
 - store API keys, cookies, authentication headers, or raw secrets in evidence records.
