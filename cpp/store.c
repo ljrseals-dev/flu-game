@@ -8,7 +8,10 @@
 #include <sys/stat.h>
 
 static int bounded_string(const char *s, size_t cap) {
-    return s && memchr(s,'\0',cap)!=NULL && s[0]!='\0';
+    size_t n;
+    if (!s) return 0;
+    n=strnlen(s,cap);
+    return n>0 && n<cap;
 }
 static int fact_valid(const cider_fact_t *f) {
     return f && f->struct_size==sizeof(*f) &&
