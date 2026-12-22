@@ -63,19 +63,6 @@ static int pread_all(int fd, uint8_t *p, size_t n, off_t off) {
     }
     return 1;
 }
-static void encode_fact(uint8_t out[J_FACT_WIRE_SIZE], const cider_fact_t *f) {
-    size_t o=0;
-    put64(out+o,f->fact_id); o+=8;
-    out[o++]=f->trust;
-    memcpy(out+o,f->reserved,7); o+=7;
-    put64(out+o,f->timestamp_ns); o+=8;
-    memcpy(out+o,f->session_id,CIDER_MEM_SESSION_MAX); o+=CIDER_MEM_SESSION_MAX;
-    memcpy(out+o,f->channel,CIDER_MEM_CHANNEL_MAX); o+=CIDER_MEM_CHANNEL_MAX;
-    memcpy(out+o,f->parent_ref,CIDER_MEM_PARENT_MAX); o+=CIDER_MEM_PARENT_MAX;
-    put32(out+o,f->content_len); o+=4;
-    memcpy(out+o,f->content,CIDER_MEM_CONTENT_MAX); o+=CIDER_MEM_CONTENT_MAX;
-    memcpy(out+o,f->digest_sha256,32);
-}
 static int decode_fact(cider_fact_t *f, const uint8_t in[J_FACT_WIRE_SIZE]) {
     size_t o=0;
     memset(f,0,sizeof(*f));
