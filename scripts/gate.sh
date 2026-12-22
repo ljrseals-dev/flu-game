@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-BUILD_DIR="\${BUILD_DIR:-$ROOT/build}"
+BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
 cd "$ROOT"
 printf '%s\n' '== CiderMem Python layout tests =='
 python3 -m unittest discover -s tests -v
