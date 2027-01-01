@@ -82,9 +82,9 @@ static int decode_fact(cider_fact_t *f, const uint8_t in[J_FACT_WIRE_SIZE]) {
     cider_sha256(in,o,expected);
     return f->fact_id!=0 && f->trust<=4 &&
         f->content_len<=CIDER_MEM_CONTENT_MAX &&
-        memchr(f->session_id,'\\0',CIDER_MEM_SESSION_MAX)!=NULL &&
-        memchr(f->channel,'\\0',CIDER_MEM_CHANNEL_MAX)!=NULL &&
-        memchr(f->parent_ref,'\\0',CIDER_MEM_PARENT_MAX)!=NULL &&
+        memchr(f->session_id,'\0',CIDER_MEM_SESSION_MAX)!=NULL &&
+        memchr(f->channel,'\0',CIDER_MEM_CHANNEL_MAX)!=NULL &&
+        memchr(f->parent_ref,'\0',CIDER_MEM_PARENT_MAX)!=NULL &&
         memcmp(expected,f->digest_sha256,sizeof(expected))==0;
 }
 static int find_fact(cider_store_t *s, uint64_t id) {
