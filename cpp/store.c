@@ -119,8 +119,11 @@ cider_status_t cider_store_write(cider_store_t *s, const char *owner,
     rc=cider_journal_append(s,at<0?CIDER_J_CREATE:CIDER_J_REPLACE,
                             s->active_txid,wire,(uint32_t)o,0);
     if (rc!=CIDER_OK) return rc;
-    if (at<0) s->facts[s->count++]=*fact;
-    else s->facts[(size_t)at]=*fact;
+    cider_fact_t normalized=*fact;
+    memcpy(normalized.digest_sha256,wire+o-sizeof(normalized.digest_sha256),
+           sizeof(normalized.digest_sha256));
+    if (at<0) s->facts[s->count++]=normalized;
+    else s->facts[(size_t)at]=normalized;
     s->tx_ops++;
     return CIDER_OK;
 }
