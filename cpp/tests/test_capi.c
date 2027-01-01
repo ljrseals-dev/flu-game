@@ -93,6 +93,7 @@ int main(void) {
     must(cider_read(m,1,&out));
     assert(out.content_len==strlen("committed-replacement"));
     assert(memcmp(out.content,"committed-replacement",out.content_len)==0);
+    assert(memcmp(out.digest_sha256,first_digest,sizeof(first_digest))!=0);
 
     /* Replacement and eviction both restore the prior committed snapshot. */
     make_fact(&drop,1,"replacement-must-rollback");
