@@ -1,5 +1,6 @@
 #include "store.h"
 #include "journal.h"
+#include "sha256.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -110,7 +111,8 @@ cider_status_t cider_store_write(cider_store_t *s, const char *owner,
     memcpy(wire+o,fact->parent_ref,sizeof(fact->parent_ref)); o+=sizeof(fact->parent_ref);
     PUT32(fact->content_len);
     memcpy(wire+o,fact->content,sizeof(fact->content)); o+=sizeof(fact->content);
-    memcpy(wire+o,fact->digest_sha256,sizeof(fact->digest_sha256)); o+=sizeof(fact->digest_sha256);
+    cider_sha256(wire,o,wire+o);
+    o+=sizeof(fact->digest_sha256);
     #undef PUT64
     #undef PUT32
     if (o!=sizeof(wire)) return CIDER_EINVARIANT;
