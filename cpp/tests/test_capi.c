@@ -29,12 +29,31 @@ int main(void) {
     int fd=mkstemp(path); assert(fd>=0); close(fd); unlink(path);
     cider_mem_t *m=NULL;
     must(cider_open(path,&m));
+
+    /* A journal has one live writer; a second handle must fail closed. */
+    cider_mem_t *contender=NULL;
+    assert(cider_open(path,&contender)==CIDER_ESTATE);
+    assert(contender==NULL);
+
     cider_fact_t keep,drop,out;
     make_fact(&keep,1,"committed");
     must(cider_begin(m,"test"));
     must(cider_write(m,"test",&keep));
     must(cider_commit(m,"test"));
     must(cider_invariants(m));
+
+    /* Nested transactions and mutations by a different owner are rejected. */
+    must(cider_begin(m,"test"));
+    assert(cider_begin(m,"nested")==CIDER_ESTATE);
+    assert(cider_write(m,"wrong-owner",&keep)==CIDER_EOWNER);
+    assert(cider_evict(m,"wrong-owner",1)==CIDER_EOWNER);
+    drop=keep;
+    drop.trust=5;
+    assert(cider_write(m,"test",&drop)==CIDER_EINVAL);
+    must(cider_rollback(m,"test"));
+    must(cider_read(m,1,&out));
+    assert(out.content_len==strlen("committed"));
+    assert(memcmp(out.content,"committed",out.content_len)==0);
 
     make_fact(&drop,2,"rolled-back");
     must(cider_begin(m,"test"));
