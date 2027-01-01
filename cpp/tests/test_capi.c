@@ -41,6 +41,11 @@ int main(void) {
     must(cider_write(m,"test",&keep));
     must(cider_commit(m,"test"));
     must(cider_invariants(m));
+    must(cider_read(m,1,&out));
+    unsigned char first_digest[32];
+    unsigned char zero_digest[32]={0};
+    memcpy(first_digest,out.digest_sha256,sizeof(first_digest));
+    assert(memcmp(first_digest,zero_digest,sizeof(first_digest))!=0);
 
     /* Nested transactions and mutations by a different owner are rejected. */
     must(cider_begin(m,"test"));
