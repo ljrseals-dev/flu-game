@@ -1,4 +1,5 @@
 #include "journal.h"
+#include "sha256.h"
 
 #include <errno.h>
 #include <string.h>
@@ -77,10 +78,14 @@ static int decode_fact(cider_fact_t *f, const uint8_t in[J_FACT_WIRE_SIZE]) {
     f->content_len=get32(in+o); o+=4;
     memcpy(f->content,in+o,CIDER_MEM_CONTENT_MAX); o+=CIDER_MEM_CONTENT_MAX;
     memcpy(f->digest_sha256,in+o,32);
-    return f->fact_id!=0 && f->content_len<=CIDER_MEM_CONTENT_MAX &&
-        memchr(f->session_id,'\0',CIDER_MEM_SESSION_MAX)!=NULL &&
-        memchr(f->channel,'\0',CIDER_MEM_CHANNEL_MAX)!=NULL &&
-        memchr(f->parent_ref,'\0',CIDER_MEM_PARENT_MAX)!=NULL;
+    uint8_t expected[32];
+    cider_sha256(in,o,expected);
+    return f->fact_id!=0 && f->trust<=4 &&
+        f->content_len<=CIDER_MEM_CONTENT_MAX &&
+        memchr(f->session_id,'\\0',CIDER_MEM_SESSION_MAX)!=NULL &&
+        memchr(f->channel,'\\0',CIDER_MEM_CHANNEL_MAX)!=NULL &&
+        memchr(f->parent_ref,'\\0',CIDER_MEM_PARENT_MAX)!=NULL &&
+        memcmp(expected,f->digest_sha256,sizeof(expected))==0;
 }
 static int find_fact(cider_store_t *s, uint64_t id) {
     for (size_t i=0;i<s->count;i++) if (s->facts[i].fact_id==id) return (int)i;
